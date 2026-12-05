@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>macOS HiDPI Display Advisor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0d0f;
+  --surface: #141416;
+  --surface2: #1c1c1f;
+  --surface3: #242428;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f2;
+  --muted: #6e6e78;
+  --muted2: #9999a8;
+  --accent: #00d4ff;
+  --accent2: #0099cc;
+  --green: #00e676;
+  --yellow: #ffcc00;
+  --orange: #ff8800;
+  --red: #ff4444;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  min-height: 100vh;
+  font-family: var(--sans);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 20px 60px;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 10% 0%, rgba(0,212,255,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 30% at 90% 100%, rgba(0,230,118,0.03) 0%, transparent 70%);
+}
+
+.app {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* Header */
+.header {
+  margin-bottom: 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 10px;
+  font-family: var(--mono);
+}
+
+h1 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, #f0f0f2 40%, #6e6e78);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.intro {
+  font-size: 14px;
+  color: var(--muted2);
+  line-height: 1.65;
+  max-width: 560px;
+  font-weight: 400;
+}
+
+.intro strong { color: var(--text); font-weight: 600; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 18px;
+  font-family: var(--mono);
+}
+
+/* Input Grid */
+.input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted2);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-family: var(--mono);
+}
+
+.field-inner {
+  display: flex;
+  align-items: center;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field-inner:focus-within {
+  border-color: rgba(0,212,255,0.5);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+}
+
+.field-inner input {
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 16px;
+  font-family: var(--mono);
+  font-weight: 500;
+  padding: 11px 12px;
+  width: 100%;
+  letter-spacing: -0.3px;
+}
+
+.field-inner input::placeholder { color: var(--muted); }
+
+.unit {
+  font-size: 11px;
+  color: var(--muted);
+  padding-right: 12px;
+  font-family: var(--mono);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Presets */
+.presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 20px;
+}
+
+.preset {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--muted2);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.preset:hover { background: var(--surface3); color: var(--text); border-color: rgba(255,255,255,0.2); }
+.preset.active { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.4); color: var(--accent); }
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0;
+}
+
+/* PPI meter */
+.ppi-display {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.ppi-big {
+  font-size: 48px;
+  font-weight: 800;
+  font-family: var(--mono);
+  letter-spacing: -2px;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.ppi-label-unit {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-family: var(--mono);
+}
+
+.ppi-context {
+  font-size: 13px;
+  color: var(--muted2);
+  margin-bottom: 14px;
+}
+
+.ppi-bar-wrap {
+  background: var(--surface2);
+  border-radius: 4px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.ppi-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s cubic-bezier(0.34,1.2,0.64,1), background 0.3s;
+}
+
+.ppi-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+/* Result Recommendation */
+.rec-card {
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 16px;
+  border: 1px solid;
+  animation: fadeUp 0.4s ease;
+  display: none;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rec-card.show { display: block; }
+
+.rec-card.good {
+  background: rgba(0,230,118,0.05);
+  border-color: rgba(0,230,118,0.2);
+}
+.rec-card.ok {
+  background: rgba(255,204,0,0.05);
+  border-color: rgba(255,204,0,0.2);
+}
+.rec-card.bad {
+  background: rgba(255,136,0,0.05);
+  border-color: rgba(255,136,0,0.2);
+}
+
+.rec-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.status-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.status-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+/* Resolution options table */
+.res-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.res-option {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 0.15s;
+}
+
+.res-option.recommended {
+  border-color: rgba(0,230,118,0.35);
+  background: rgba(0,230,118,0.05);
+}
+
+.res-option.recommended-ok {
+  border-color: rgba(255,204,0,0.35);
+  background: rgba(255,204,0,0.04);
+}
+
+.res-option-left {}
+
+.res-option-name {
+  font-size: 15px;
+  font-weight: 700;
+  font-family: var(--mono);
+  letter-spacing: -0.5px;
+  margin-bottom: 3px;
+}
+
+.res-option-desc {
+  font-size: 12px;
+  color: var(--muted2);
+  line-height: 1.5;
+}
+
+.res-option-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 5px;
+}
+
+.badge-green { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.badge-yellow { background: rgba(255,204,0,0.12); color: var(--yellow); border: 1px solid rgba(255,204,0,0.25); }
+.badge-orange { background: rgba(255,136,0,0.12); color: var(--orange); border: 1px solid rgba(255,136,0,0.25); }
+.badge-red { background: rgba(255,68,68,0.12); color: var(--red); border: 1px solid rgba(255,68,68,0.25); }
+.badge-blue { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.25); }
+
+.scale-ratio {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+/* How to section */
+.howto {
+  background: var(--surface2);
+  border-radius: 10px;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted2);
+  line-height: 1.7;
+}
+
+.howto strong { color: var(--text); }
+
+.step {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.step:last-child { margin-bottom: 0; }
+
+.step-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(0,212,255,0.1);
+  border-radius: 4px;
+  padding: 1px 7px;
+  flex-shrink: 0;
+  height: fit-content;
+  margin-top: 1px;
+}
+
+/* Explanation */
+.explainer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+}
+
+.explainer h3 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+  font-family: var(--mono);
+}
+
+.explainer p {
+  font-size: 13px;
+  color: var(--muted2);
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+
+.explainer p:last-child { margin-bottom: 0; }
+.explainer strong { color: var(--text); }
+
+/* Empty state */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.empty-icon { font-size: 32px; opacity: 0.4; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="eyebrow">macOS Display Tool</div>
+    <h1>HiDPI Resolution<br>Advisor</h1>
+    <p class="intro">
+      External monitors on macOS often look blurry because macOS won't enable <strong>HiDPI (Retina) scaling</strong> unless the pixel density is high enough. Enter your screen's specs below to find the exact resolution to set in <strong>System Settings → Displays</strong>.
+    </p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-title">Screen Specifications</div>
+
+    <div class="presets-row" id="presets">
+      <div class="preset" onclick="applyPreset(3840,2160,27)">27" 4K</div>
+      <div class="preset" onclick="applyPreset(3840,2160,24)">24" 4K</div>
+      <div class="preset" onclick="applyPreset(3840,2160,32)">32" 4K</div>
+      <div class="preset" onclick="applyPreset(5120,2880,27)">27" 5K</div>
+      <div class="preset" onclick="applyPreset(2560,1440,27)">27" 2K</div>
+      <div class="preset" onclick="applyPreset(2560,1440,24)">24" 2K</div>
+      <div class="preset" onclick="applyPreset(1920,1080,27)">27" FHD</div>
+      <div class="preset" onclick="applyPreset(1920,1080,24)">24" FHD</div>
+      <div class="preset" onclick="applyPreset(3440,1440,34)">34" UW</div>
+      <div class="preset" onclick="applyPreset(2560,1080,34)">34" UW FHD</div>
+    </div>
+
+    <div class="input-grid">
+      <div class="field">
+        <label>Native Width</label>
+        <div class="field-inner">
+          <input type="number" id="natW" placeholder="3840" min="640" max="9999" oninput="calc()">
+          <span class="unit">px</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Native Height</label>
+        <div class="field-inner">
+          <input type="number" id="natH" placeholder="2160" min="480" max="9999" oninput="calc()">
+          <span class="unit">px</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Screen Size</label>
+        <div class="field-inner">
+          <input type="number" id="inches" placeholder="27" min="10" max="100" step="0.1" oninput="calc()">
+          <span class="unit">inch</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- PPI meter -->
+    <div>
+      <div class="ppi-display">
+        <div class="ppi-big" id="ppiVal" style="color: var(--muted)">—</div>
+        <div class="ppi-label-unit">PPI</div>
+      </div>
+      <div class="ppi-context" id="ppiCtx">Enter your screen specs above</div>
+      <div class="ppi-bar-wrap">
+        <div class="ppi-bar" id="ppiBar" style="width:0%; background: var(--muted)"></div>
+      </div>
+      <div class="ppi-ticks">
+        <span>72</span><span>110</span><span>144</span><span>162 (Retina)</span><span>220+</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommendation -->
+  <div class="rec-card" id="recCard">
+    <div class="rec-status">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-title" id="statusTitle"></div>
+    </div>
+
+    <div class="res-options" id="resOptions"></div>
+
+    <div class="howto" id="howtoText"></div>
+  </div>
+
+  <!-- Explainer -->
+  <div class="explainer">
+    <h3>Why this matters</h3>
+    <p>macOS renders UI at a <strong>logical resolution</strong>, then scales up to the physical pixels. For HiDPI to work, you need at least a <strong>2:1 pixel ratio</strong> — so a logical 1920×1080 needs 3840×2160 native pixels to render crisp.</p>
+    <p>Below that ratio, macOS scales fractionally (e.g. 1.5×), which causes blurry text and UI. The solution is to pick a logical resolution that divides cleanly into your native resolution — ideally at exactly <strong>2×</strong>.</p>
+    <p>On screens under ~160 PPI, even 2× HiDPI may look less sharp than a true Retina display (≥220 PPI). For best results, use a 4K or 5K monitor at 24–27 inches.</p>
+  </div>
+
+</div>
+
+<script>
+const presets = document.querySelectorAll('.preset');
+
+function applyPreset(w, h, i) {
+  document.getElementById('natW').value = w;
+  document.getElementById('natH').value = h;
+  document.getElementById('inches').value = i;
+  presets.forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  calc();
+}
+
+function calc() {
+  const w = parseFloat(document.getElementById('natW').value);
+  const h = parseFloat(document.getElementById('natH').value);
+  const inch = parseFloat(document.getElementById('inches').value);
+
+  const ppiEl = document.getElementById('ppiVal');
+  const ppiCtx = document.getElementById('ppiCtx');
+  const ppiBar = document.getElementById('ppiBar');
+  const recCard = document.getElementById('recCard');
+
+  if (!w || !h || !inch || w < 100 || h < 100 || inch < 5) {
+    ppiEl.textContent = '—';
+    ppiEl.style.color = 'var(--muted)';
+    ppiCtx.textContent = 'Enter your screen specs above';
+    ppiBar.style.width = '0%';
+    recCard.className = 'rec-card';
+    return;
+  }
+
+  // Calculate PPI
+  const diagonalPx = Math.sqrt(w*w + h*h);
+  const ppi = Math.round(diagonalPx / inch);
+
+  // PPI bar (72 → 220+ range)
+  const barPct = Math.min(100, Math.max(0, ((ppi - 72) / (220 - 72)) * 100));
+  ppiBar.style.width = barPct + '%';
+
+  // PPI color
+  let ppiColor, ppiDesc;
+  if (ppi >= 218) {
+    ppiColor = 'var(--green)'; ppiDesc = 'True Retina density — excellent sharpness at 2×';
+  } else if (ppi >= 160) {
+    ppiColor = 'var(--accent)'; ppiDesc = 'Good density — 2× HiDPI will look sharp';
+  } else if (ppi >= 120) {
+    ppiColor = 'var(--yellow)'; ppiDesc = 'Moderate density — HiDPI workable, not razor-sharp';
+  } else if (ppi >= 90) {
+    ppiColor = 'var(--orange)'; ppiDesc = 'Low density — HiDPI limited; scaling will be visible';
+  } else {
+    ppiColor = 'var(--red)'; ppiDesc = 'Very low density — sharp HiDPI not achievable';
+  }
+
+  ppiEl.textContent = ppi;
+  ppiEl.style.color = ppiColor;
+  ppiCtx.textContent = ppiDesc;
+  ppiBar.style.background = ppiColor;
+
+  // Generate resolution options
+  // Possible scaling factors macOS uses: 2x, 1.5x, and native
+  const options = [];
+
+  // --- 2× HiDPI options (best) ---
+  // Logical = native / 2
+  const l2w = w / 2;
+  const l2h = h / 2;
+  if (Number.isInteger(l2w) && Number.isInteger(l2h)) {
+    options.push({
+      logical: `${l2w}×${l2h}`,
+      scale: '2×',
+      quality: 'best',
+      note: `Perfect 2× HiDPI — every logical pixel maps to 4 physical pixels. Crisp, sharp rendering.`,
+      setTo: `Set to "${l2w} × ${l2h}" in System Settings → Displays`,
+    });
+  }
+
+  // "Looks like" intermediate resolutions at 2× (common macOS trick)
+  // e.g. "Looks like 2560×1440" on a 4K runs at 5120×2880 backing but on a 3840×2160 it's scaled
+  // Generate a few "looks like X" options
+  const scaleSteps = [
+    { div: 2,    label: '2×',   q: 'best'   },
+    { div: 1.75, label: '1.75×', q: 'good'  },
+    { div: 1.5,  label: '1.5×', q: 'ok'     },
+    { div: 1.25, label: '1.25×', q: 'poor'  },
+    { div: 1,    label: '1× (native)', q: 'native' },
+  ];
+
+  const detailedOptions = [];
+  for (const s of scaleSteps) {
+    const lw = Math.round(w / s.div);
+    const lh = Math.round(h / s.div);
+    // Only include if sensible for the screen
+    if (lw < 1024 || lh < 600) continue;
+    if (lw > 5000 || lh > 3000) continue;
+
+    const ratio = s.div;
+    let quality, badge, desc;
+
+    if (ratio === 2) {
+      quality = 'best';
+      badge = { text: 'RECOMMENDED', cls: 'badge-green' };
+      desc = `Perfect 2× HiDPI — 4 physical pixels per logical pixel. Maximum sharpness.`;
+    } else if (ratio === 1.75) {
+      quality = 'good';
+      badge = { text: 'GOOD', cls: 'badge-yellow' };
+      desc = `1.75× scaling — macOS interpolates. Slightly less sharp than 2×, but more screen space.`;
+    } else if (ratio === 1.5) {
+      quality = 'ok';
+      badge = { text: 'ACCEPTABLE', cls: 'badge-yellow' };
+      desc = `1.5× scaling — noticeable softness vs 2×, especially on text. Gives more working space.`;
+    } else if (ratio === 1.25) {
+      quality = 'poor';
+      badge = { text: 'BLURRY', cls: 'badge-orange' };
+      desc = `1.25× scaling — fractional scaling causes visible blurring on all elements.`;
+    } else {
+      quality = 'native';
+      badge = { text: 'NO SCALING', cls: 'badge-blue' };
+      desc = `1:1 native — no HiDPI. Everything renders at full native resolution; UI elements will be very small.`;
+    }
+
+    detailedOptions.push({ lw, lh, ratio: s.div, label: s.label, quality, badge, desc });
+  }
+
+  // Determine overall recommendation status
+  const canHiDPI = (w >= 2 * 1280) && (h >= 2 * 720);
+  const isGoodPPI = ppi >= 140;
+  let cardClass, statusColor, statusTitle;
+
+  if (canHiDPI && isGoodPPI) {
+    cardClass = 'rec-card show good';
+    statusColor = 'var(--green)';
+    statusTitle = '✓ HiDPI is achievable — here\'s what to set';
+  } else if (canHiDPI && !isGoodPPI) {
+    cardClass = 'rec-card show ok';
+    statusColor = 'var(--yellow)';
+    statusTitle = '⚠ HiDPI is possible but PPI is low — text may look soft';
+  } else {
+    cardClass = 'rec-card show bad';
+    statusColor = 'var(--orange)';
+    statusTitle = '✗ Native resolution too low for proper HiDPI';
+  }
+
+  recCard.className = cardClass;
+  document.getElementById('statusDot').style.background = statusColor;
+  document.getElementById('statusTitle').textContent = statusTitle;
+  document.getElementById('statusTitle').style.color = statusColor;
+
+  // Render options
+  const optEl = document.getElementById('resOptions');
+  optEl.innerHTML = detailedOptions.map((o, i) => `
+    <div class="res-option ${o.quality === 'best' ? 'recommended' : o.quality === 'good' ? 'recommended-ok' : ''}">
+      <div class="res-option-left">
+        <div class="res-option-name">${o.lw} × ${o.lh}</div>
+        <div class="res-option-desc">${o.desc}</div>
+      </div>
+      <div class="res-option-right">
+        <span class="badge ${o.badge.cls}">${o.badge.text}</span>
+        <span class="scale-ratio">${o.label} scale</span>
+      </div>
+    </div>
+  `).join('');
+
+  // Best recommended
+  const best = detailedOptions.find(o => o.quality === 'best') || detailedOptions[0];
+
+  // How-to
+  const howto = document.getElementById('howtoText');
+  if (canHiDPI) {
+    howto.innerHTML = `
+      <div class="step"><span class="step-num">1</span><span>Open <strong>System Settings → Displays</strong></span></div>
+      <div class="step"><span class="step-num">2</span><span>Click <strong>"Scaled"</strong> (not Default for Display)</span></div>
+      <div class="step"><span class="step-num">3</span><span>Hold <strong>Option (⌥)</strong> while clicking Scaled to reveal all resolution options</span></div>
+      <div class="step"><span class="step-num">4</span><span>Select <strong>${best.lw} × ${best.lh}</strong> — this runs HiDPI at ${best.label} scale</span></div>
+      <div class="step"><span class="step-num">5</span><span>If your monitor still looks blurry, install <strong>BetterDisplay</strong> or <strong>SwitchResX</strong> to force HiDPI mode</span></div>
+    `;
+  } else {
+    howto.innerHTML = `
+      <div class="step"><span class="step-num">!</span><span>Your screen's native resolution (${w}×${h}) is not high enough for clean HiDPI. A 4K (3840×2160) monitor is the minimum recommended for HiDPI on macOS at normal viewing sizes.</span></div>
+      <div class="step"><span class="step-num">1</span><span>You can still try <strong>BetterDisplay</strong> or <strong>SwitchResX</strong> to force HiDPI — it will upscale to double resolution internally, which can look better than no HiDPI</span></div>
+      <div class="step"><span class="step-num">2</span><span>Consider using the display at native <strong>${w}×${h}</strong> at 1× — at least it won't be blurry, just small UI elements</span></div>
+    `;
+  }
+}
+</script>
+</body>
+</html>
